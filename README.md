@@ -28,6 +28,8 @@ cd robot-arm
 python3 app.py
 ```
 
+> **Use `python3`, not `python`.** On macOS `python` is usually the old Python 2.7, which cannot run this. Started with `python`, the program stops immediately with a one-line message telling you to use `python3`.
+
 The browser opens on `http://localhost:8000`. If that port is busy the app picks the next free one and prints it.
 
 Stop it with `Ctrl + C`.

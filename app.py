@@ -1,9 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ذراع الروبوت — سيرفر محلي بسيط
-لا يحتاج أي مكتبات خارجية. شغّله وافتح المتصفح.
+Robot Arm — local static file server.
+No third-party libraries: standard library only. Run it and open the browser.
+
+Run with:  python3 app.py
 """
+
+import sys
+
+# This guard runs before any Python 3 module is imported, so an accidental
+# "python app.py" (Python 2.7 on macOS) prints a clear message instead of
+# "ImportError: No module named http.server".
+if sys.version_info < (3, 7):
+    sys.stderr.write("\n")
+    sys.stderr.write("  This program needs Python 3. You are running Python %s.\n" % sys.version.split()[0])
+    sys.stderr.write("  Start it with:   python3 app.py\n")
+    sys.stderr.write("  Check it with:   python3 --version\n\n")
+    sys.exit(1)
 
 import http.server
 import os
