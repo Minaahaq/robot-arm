@@ -16,6 +16,9 @@ Built for a classroom demo: open one file, wave your hand, and the arm follows i
 - **Auto mode** — the arm performs on its own, so a demo never dies if the camera misbehaves.
 - **Real robotic hand** — a five-fingered end effector: flat palm, four fingers with three phalanges each, an opposed thumb, and a grip that closes around the balls on the table.
 - **Live command log** — every recognised command, what the arm did with it, and anything it did not understand.
+- **Clean background** — the camera panel can cut you out of the room and drop you on a studio backdrop, so the demo shows you and the arm and nothing else. Runs locally, no internet.
+- **Invert X / Invert Y / Closer = extend** — if the control feels backwards for you, flip an axis with one click.
+- **Screenshot button** — saves a PNG of the 3D scene during the demo.
 
 The UI is English. The voice recognition understands Arabic and Egyptian dialect, and shows the recognised words next to the action it triggered.
 
@@ -58,6 +61,8 @@ Then open `http://localhost:8000` in Chrome. Run `termux-wake-lock` before a dem
 
 Keyboard shortcuts: `Space` open/close the hand · `F` presentation mode · `1` `2` `3` switch layouts · `H` hand mode · `A` auto mode.
 
+The Control card also has three switches that change how the hand maps to the arm: **Invert X**, **Invert Y**, and **Closer = extend** (by default bringing your hand closer to the camera retracts the arm; this flips it). **Background** in the camera card turns on person segmentation with a clean studio backdrop.
+
 The arm picks up the coloured balls: bring the hand close to one, close your hand, and it sticks. Open your hand to drop it.
 
 ## Voice commands
@@ -86,6 +91,7 @@ Press **Start mic** in the Voice control card, then speak normally:
 - Python 3.7+ is used only as a local static file server, using the standard library. There is nothing to install.
 - `three.js` is bundled locally in `vendor/`, so the 3D scene loads with no network access.
 - Hand tracking is plain JavaScript pixel analysis on a 160×120 copy of the frame. It needs no model download and no CDN.
+- Background removal uses MediaPipe Selfie Segmentation, bundled in `vendor/selfie/` (about 12 MB), so it also runs offline. If the model cannot start, the panel falls back to the normal camera picture and everything else keeps working.
 
 ## How it works
 
@@ -106,10 +112,12 @@ robot-arm/
 ├─ index.html              Interface markup
 ├─ css/style.css           Three layouts (1 / 2 / 3) and the presentation mode
 ├─ js/arm.js               three.js scene, robotic hand, inverse kinematics
-├─ js/handtrack.js         Camera capture and hand tracking
+├─ js/handtrack.js         Camera capture, hand tracking, background compositing
+├─ js/bg.js                Person segmentation (MediaPipe) for the clean background
 ├─ js/voice.js             Arabic speech recognition and command parsing
 ├─ js/app.js               Wiring: modes, command log, control loop
 ├─ vendor/three.min.js     three.js r150 (bundled, offline)
+├─ vendor/selfie/          MediaPipe Selfie Segmentation (bundled, offline)
 ├─ docs/                   Screenshots used by this README
 ├─ PRESENTATION-PLAN.ar.md Presentation script and expected questions (Arabic)
 └─ README.ar.md            Arabic version of this README

@@ -33,6 +33,7 @@
       <div class="chip" id="chipCam"><i class="dot"></i><span id="chipCamText">Camera…</span></div>
       <div class="chip mono" id="chipFps"><b id="fpsVal">0</b> fps</div>
       <button class="btn ghost" id="btnDesign" title="Switch layout">Design 2</button>
+      <button class="btn ghost" id="btnShot" title="Save a screenshot">Screenshot</button>
       <button class="btn primary" id="btnShow" title="Full screen">Presentation mode</button>
     </div>
   </header>
@@ -90,6 +91,9 @@
           <div class="m"><span>Tracking confidence</span><div class="meter"><i id="mConf" style="width:0%"></i></div></div>
           <div class="m"><span>Hand openness</span><div class="meter alt"><i id="mOpen" style="width:0%"></i></div></div>
         </div>
+        <div class="btn-row tight">
+          <button class="btn ghost toggle" id="btnBg" aria-pressed="false"><i class="dot"></i>Background: off</button>
+        </div>
       </div>
 
       <div class="card voice-card">
@@ -132,6 +136,13 @@
           <input type="range" id="smooth" min="0" max="92" value="52">
           <b class="mono" id="smoothVal">52</b>
         </label>
+        <div class="btn-row tight">
+          <button class="btn ghost toggle" id="btnInvX" aria-pressed="false"><i class="dot"></i>Invert X</button>
+          <button class="btn ghost toggle" id="btnInvY" aria-pressed="false"><i class="dot"></i>Invert Y</button>
+        </div>
+        <div class="btn-row tight">
+          <button class="btn ghost toggle" id="btnReach" aria-pressed="false"><i class="dot"></i>Closer = extend</button>
+        </div>
         <div class="btn-row">
           <button class="btn ghost" id="btnReset">Reset</button>
           <button class="btn ghost" id="btnGrip">Open / close gripper</button>
@@ -141,6 +152,19 @@
     </aside>
   </main>
 
+  <div class="guide" id="guide" hidden>
+    <div class="guide-card">
+      <h3>How to drive it</h3>
+      <ol>
+        <li><b>Hand</b> — raise one hand in front of the camera. Left/right turns the base, up/down raises the arm, closer/farther changes the reach.</li>
+        <li><b>Grip</b> — close your hand to grab, open it to release.</li>
+        <li><b>Voice</b> — press Start mic and say <i>فوق</i>, <i>اقفل</i>, <i>التقط</i> or <i>تلقائي</i>.</li>
+        <li><b>Never stuck</b> — Mouse and Auto work even with no camera.</li>
+      </ol>
+      <button class="btn primary" id="btnGuideOk">Got it</button>
+    </div>
+  </div>
+
   <footer class="statusbar">
     <div class="sb-left"><i class="led" id="sbLed"></i><span id="sbHand">No hand in view</span></div>
     <div class="sb-right mono" id="sbRight">Ready</div>
@@ -149,6 +173,8 @@
 </div>
 
 <script src="vendor/three.min.js"></script>
+<script src="vendor/selfie/selfie_segmentation.js"></script>
+<script src="js/bg.js"></script>
 <script src="js/handtrack.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/arm.js"></script>
