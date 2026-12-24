@@ -417,9 +417,10 @@ body.show-mode .topbar{position:absolute;top:0;left:0;right:0;background:linear-
 .voice-cmd.ok{color:#7bf0c4}
 .voice-cmd.bad{color:#ffc46b}
 .voice-heard{
-  font-size:10.5px;color:var(--dim);margin-top:3px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  unicode-bidi:plaintext;text-align:start;
+  font-size:10.5px;color:var(--dim);margin-top:4px;
+  white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+  unicode-bidi:plaintext;text-align:start;line-height:1.55;
+  max-height:3.1em;overflow:hidden;
 }
 .voice-hint{font-size:10px;color:var(--dim);margin-top:9px;line-height:1.7;white-space:normal;overflow-wrap:anywhere;max-width:100%}
 
@@ -439,12 +440,12 @@ body.show-mode .topbar{position:absolute;top:0;left:0;right:0;background:linear-
   background:rgba(8,16,30,.6);
 }
 .cmdlog-head i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
-.cmdlog-body{padding:6px 10px 8px;font-family:var(--mono);font-size:10.5px;line-height:1.85;overflow:hidden;max-height:168px}
-.cl-row{display:flex;gap:6px;align-items:baseline;white-space:normal;overflow:hidden;opacity:.55;font-size:10px;width:100%;min-width:0}
+.cmdlog-body{padding:6px 10px 8px;font-family:var(--mono);font-size:10.5px;line-height:1.85;overflow:hidden;max-height:196px}
+.cl-row{display:flex;gap:6px;align-items:baseline;white-space:normal;overflow:hidden;opacity:.55;font-size:10px;width:100%;min-width:0;line-height:1.45;padding:2.5px 0}
 .cl-row:first-child{opacity:1}
 .cl-row .cl-t{color:#5c7099;flex:0 0 50px;white-space:nowrap}
 .cl-row b{color:#bfe9ff;font-weight:700;flex:0 1 auto;min-width:0;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext}
-.cl-row b.cl-said{direction:rtl;unicode-bidi:isolate;font-family:'SF Arabic','Geeza Pro','Noto Naskh Arabic','Segoe UI','Tahoma',sans-serif;font-weight:600;font-size:10.5px;letter-spacing:0}
+.cl-row b.cl-said{direction:rtl;unicode-bidi:isolate;font-family:'SF Arabic','Geeza Pro','Noto Naskh Arabic','Segoe UI','Tahoma',sans-serif;font-weight:600;font-size:10.5px;letter-spacing:0;line-height:1.55;display:inline-block;padding:0 2px}
 .cl-row .cl-r{color:#7fe0c8;flex:1 1 auto;min-width:0;overflow-wrap:anywhere;word-break:break-word;line-height:1.45}
 .cl-row.fail b{color:#ffc46b}
 .cl-row.fail .cl-r{color:#c99a4e}
