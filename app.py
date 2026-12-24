@@ -8,6 +8,7 @@
 import http.server
 import os
 import socket
+import subprocess
 import sys
 import threading
 import webbrowser
@@ -53,15 +54,28 @@ def free_port(start):
                 s.close()
             except OSError:
                 pass
-    return start
+    return None
 
 
 def main():
     port = DEFAULT_PORT
     for i, a in enumerate(sys.argv):
         if a == "--port" and i + 1 < len(sys.argv):
-            port = int(sys.argv[i + 1])
-    port = free_port(port)
+            raw = sys.argv[i + 1]
+            try:
+                port = int(raw)
+                if port < 1024 or port > 65535:
+                    print("  البورت لازم يكون بين 1024 و 65535 — هستخدم 8000.")
+                    port = DEFAULT_PORT
+            except ValueError:
+                print("  قيمة البورت مش رقم: %r — هستخدم 8000." % raw)
+                port = DEFAULT_PORT
+    found = free_port(port)
+    if found is None:
+        print("  كل البورتات من %d لـ %d مشغولة." % (port, port + 39))
+        print("  اقفل البرنامج اللي واخد البورت أو شغّل: python app.py --port 9000")
+        sys.exit(1)
+    port = found
     url = "http://localhost:%d/" % port
 
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
@@ -73,6 +87,14 @@ def main():
     sys.stdout.flush()
 
     def _open():
+        # على ماك: كروم بالتحديد، لأن سفاري مش بيدعم التعرف على الكلام
+        if sys.platform == "darwin":
+            for app in ("Google Chrome", "Microsoft Edge", "Chromium"):
+                try:
+                    if subprocess.call(["open", "-a", app, url], stderr=subprocess.DEVNULL) == 0:
+                        return
+                except Exception:
+                    pass
         try:
             webbrowser.open(url)
         except Exception:
