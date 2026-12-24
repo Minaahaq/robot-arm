@@ -29,6 +29,8 @@
     this.maskImage = this.mctx.createImageData(this.procW, this.procH);
 
     this.mask = new Uint8Array(this.procW * this.procH);
+    this.prevMask = new Uint8Array(this.procW * this.procH);
+    this._prevC = null;
     this.stack = new Int32Array(this.procW * this.procH);
     this.visited = new Uint8Array(this.procW * this.procH);
 
@@ -119,6 +121,7 @@
     }
 
     this._analyze(now);
+    this.prevMask.set(this.mask);
     this._draw();
   };
 
@@ -128,6 +131,8 @@
 
     var data = b.getImageData(0, 0, w, h).data;
     var mask = this.mask;
+    var prev = this.prevMask;
+    var self = this;
     var n = w * h;
     var count = 0;
     var md = this.maskImage.data;
@@ -160,17 +165,18 @@
     var visited = this.visited;
     visited.fill(0);
     var stack = this.stack;
-    var best = null;
+    var cands = [];
     for (var s = 0; s < n; s++) {
       if (!mask[s] || visited[s]) continue;
       var sp = 0;
       stack[sp++] = s;
       visited[s] = 1;
-      var area = 0, sx = 0, sy = 0, minX = w, maxX = 0, minY = h, maxY = 0, perim = 0;
+      var area = 0, sx = 0, sy = 0, minX = w, maxX = 0, minY = h, maxY = 0, perim = 0, chg = 0;
       while (sp > 0) {
         var p = stack[--sp];
         var px = p % w, py = (p - px) / w;
         area++; sx += px; sy += py;
+        if (!prev[p]) chg++;
         if (px < minX) minX = px;
         if (px > maxX) maxX = px;
         if (py < minY) minY = py;
@@ -186,9 +192,32 @@
         else edge = true;
         if (edge) perim++;
       }
-      if (!best || area > best.area) {
-        best = { area: area, cx: sx / area, cy: sy / area, minX: minX, maxX: maxX, minY: minY, maxY: maxY, perim: perim };
+      if (area >= 90 && cands.length < 12) {
+        cands.push({ area: area, cx: sx / area, cy: sy / area, minX: minX, maxX: maxX, minY: minY, maxY: maxY, perim: perim, chg: chg });
       }
+    }
+
+    // اختيار الكتلة: الوش لون بشرة برضه وبيبقى شبه ثابت.
+    // بنحسب لكل كتلة نسبة البكسلات الجديدة اللي ظهرت من الفريم اللي فات (الحركة)،
+    // فالإيد اللي بتتحرك بتغلب الوش الثابت — حتى لو الوش أكبر أو الإيد مرفوعة.
+    // لو مفيش أي حركة: نرجع للأكبر مع خفض وزن منطقة الوش.
+    var best = null;
+    this.debugCands = [];
+    for (var ci = 0; ci < cands.length; ci++) {
+      var cd = cands[ci];
+      var cxN = cd.cx / w, cyN = cd.cy / h;
+      var inFace = (cyN < 0.42) && (Math.abs(cxN - 0.5) < 0.17);
+      var ratio = cd.chg / Math.max(1, cd.area);
+      var motion = clamp((ratio - 0.02) / 0.15, 0, 1);
+      var prox = 0;
+      if (self._prevC) {
+        var dxc = cxN - self._prevC.x, dyc = cyN - self._prevC.y;
+        prox = clamp(1 - Math.sqrt(dxc * dxc + dyc * dyc) / 0.30, 0, 1);
+      }
+      cd.motion = motion;
+      cd.score = cd.area * (0.10 + 1.00 * motion) * (1 + 0.25 * prox) * (inFace ? 0.06 : 1);
+      this.debugCands.push({ a: cd.area, chg: cd.chg, m: +motion.toFixed(2), p: +prox.toFixed(2), sc: Math.round(cd.score), cx: +cxN.toFixed(2), cy: +cyN.toFixed(2), f: inFace });
+      if (!best || cd.score > best.score) best = cd;
     }
 
     if (!best || best.area < 110) {
@@ -219,6 +248,7 @@
     this.raw.quality = clamp(quality, 0, 1);
     this.raw.box = { x: best.minX / w, y: best.minY / h, w: bw / w, h: bh / h };
     this._lastGood = now;
+    this._prevC = { x: best.cx / w, y: best.cy / h };
 
     // تنعيم
     var a = 0.38;

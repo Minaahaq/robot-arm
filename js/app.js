@@ -197,6 +197,8 @@
     });
   }
 
+  var lastCmd = { cmd: '', t: 0 };
+
   function handleVoiceText(text) {
     el.voiceHeard.textContent = text;
     var c = window.VoiceControl.parse(text);
@@ -206,6 +208,16 @@
       logCmd(text, 'not understood · no movement', false);
       return;
     }
+    // نفس الأمر خلال 800ms = تكرار من محرك التعرف، مش أمر جديد
+    var t = Date.now();
+    if (c.cmd === lastCmd.cmd && t - lastCmd.t < 800) {
+      el.voiceCmd.className = 'voice-cmd ok';
+      el.voiceCmd.textContent = c.label;
+      logCmd(text, 'duplicate ignored', true);
+      return;
+    }
+    lastCmd.cmd = c.cmd;
+    lastCmd.t = t;
     var res = applyCommand(c);
     el.voiceCmd.className = 'voice-cmd ok';
     el.voiceCmd.textContent = c.label;
