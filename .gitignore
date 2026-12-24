@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Archives and local captures (never commit the deliverable zip)
+*.zip
+*.log
+
+# Node (only used for the local screenshot test rig, not shipped)
+node_modules/
+package-lock.json
