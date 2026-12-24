@@ -13,6 +13,10 @@
     mode: 'hand',
     sens: 1.0,
     smooth: 0.52,
+    invX: false,
+    invY: false,
+    reachNear: false,
+    bg: false,
     design: 2,
     grip: 0.45,
     gripLatch: 0,
@@ -27,7 +31,7 @@
     voiceHold: 0
   };
 
-  var arm, tracker;
+  var arm, tracker, bg;
   var el = {};
 
   /* ---------------- سجل النظام ---------------- */
@@ -292,10 +296,12 @@
       state.grip = vt.grip;
     } else if (state.mode === 'hand' && h && h.present) {
       var sx = ((h.aimX !== undefined ? h.aimX : h.x) - 0.5) * 2;
+      if (state.invX) sx = -sx;
       yaw = clamp(sx * 1.45 * state.sens, -1.5, 1.5);
       var hy = clamp((h.y - 0.10) / 0.74, 0, 1);
+      if (state.invY) hy = 1 - hy;
       height = lerp(0.30, 2.20, hy);
-      reach = lerp(1.95, 0.72, h.size) * clamp(0.55 + 0.45 * state.sens, 0.55, 1.25);
+      reach = (state.reachNear ? lerp(0.72, 1.95, h.size) : lerp(1.95, 0.72, h.size)) * clamp(0.55 + 0.45 * state.sens, 0.55, 1.25);
       roll = clamp(sx * 0.55, -0.9, 0.9);
 
       // القابض: تباطؤ بسيط (hysteresis)
@@ -326,6 +332,8 @@
       reach = state.mouse.reach;
       roll = yaw * 0.35;
     }
+
+    if (bg && tracker && tracker.bg) tracker.bg.tick(now);
 
     if (arm) {
       arm.setGoal(yaw, height, reach, grip, roll);
@@ -477,6 +485,78 @@
     });
   }
 
+  function bindExtras() {
+    // فصل الخلفية
+    if (window.BackgroundSeg && tracker) {
+      bg = new BackgroundSeg({
+        video: el.cam,
+        onStatus: function (st) {
+          if (st === 'unavailable') {
+            el.btnBg.textContent = 'Background: n/a';
+            el.btnBg.classList.remove('on');
+            el.btnBg.setAttribute('aria-pressed', 'false');
+            state.bg = false;
+            log('BG · model unavailable', 'fail');
+          }
+        }
+      });
+      tracker.bg = bg;
+    }
+    if (el.btnBg) {
+      el.btnBg.addEventListener('click', function () {
+        if (!bg) { log('BG · not available', 'fail'); return; }
+        state.bg = !state.bg;
+        var ok = bg.setEnabled(state.bg);
+        el.btnBg.classList.toggle('on', state.bg && ok);
+        el.btnBg.setAttribute('aria-pressed', state.bg && ok ? 'true' : 'false');
+        el.btnBg.textContent = (state.bg && ok) ? 'Background: on' : (state.bg ? 'Background: n/a' : 'Background: off');
+        log('BG · ' + (state.bg && ok ? 'background removed' : 'background off'));
+      });
+    }
+
+    function bindToggle(node, key, label) {
+      if (!node) return;
+      node.addEventListener('click', function () {
+        state[key] = !state[key];
+        node.classList.toggle('on', state[key]);
+        node.setAttribute('aria-pressed', state[key] ? 'true' : 'false');
+        log('CTRL · ' + label + ' ' + (state[key] ? 'on' : 'off'));
+      });
+    }
+    bindToggle(el.btnInvX, 'invX', 'invert X');
+    bindToggle(el.btnInvY, 'invY', 'invert Y');
+    bindToggle(el.btnReach, 'reachNear', 'closer = extend');
+
+    // سكرين شوت
+    if (el.btnShot) {
+      el.btnShot.addEventListener('click', function () {
+        if (!arm || !arm.renderer) return;
+        arm.render();
+        var url;
+        try { url = arm.renderer.domElement.toDataURL('image/png'); } catch (e) { log('SHOT · failed', 'fail'); return; }
+        var a = document.createElement('a');
+        var d = new Date();
+        var stamp = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '-' +
+          ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2) + ('0' + d.getSeconds()).slice(-2);
+        a.href = url;
+        a.download = 'robot-arm-' + stamp + '.png';
+        a.click();
+        log('SHOT · saved robot-arm-' + stamp + '.png');
+      });
+    }
+
+    // دليل أول مرة
+    try {
+      if (el.guide && !localStorage.getItem('ra_guide_seen')) {
+        el.guide.hidden = false;
+        el.btnGuideOk.addEventListener('click', function () {
+          el.guide.hidden = true;
+          try { localStorage.setItem('ra_guide_seen', '1'); } catch (e) { }
+        });
+      }
+    } catch (e) { }
+  }
+
   function applyDesign(n) {
     state.design = n;
     document.body.setAttribute('data-design', String(n));
@@ -503,6 +583,8 @@
       modeSeg: $('modeSeg'), sens: $('sens'), sensVal: $('sensVal'),
       smooth: $('smooth'), smoothVal: $('smoothVal'),
       btnReset: $('btnReset'), btnGrip: $('btnGrip'), btnShow: $('btnShow'), btnDesign: $('btnDesign'),
+      btnBg: $('btnBg'), btnInvX: $('btnInvX'), btnInvY: $('btnInvY'), btnReach: $('btnReach'),
+      btnShot: $('btnShot'), guide: $('guide'), btnGuideOk: $('btnGuideOk'),
       badgeMode: $('badgeMode')
     };
 
@@ -538,6 +620,7 @@
     setMode(qs.mode === 'auto' || qs.mode === 'mouse' ? qs.mode : 'hand');
     initCamera();
     initVoice();
+    bindExtras();
 
     window.__dbg = {
       get arm() { return arm; },

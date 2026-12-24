@@ -298,12 +298,46 @@
     var dw = vw * scale, dh = vh * scale;
     var dx = (W - dw) / 2, dy = (H - dh) / 2;
 
+    // خلفية الاستوديو + الشخص مقصوص (لو الفصل شغال)
+    var bgOn = this.bg && this.bg.enabled && this.bg.ready && this.bg.mask && !this.bg.failed;
+    if (bgOn) {
+      var lg = g.createLinearGradient(0, 0, 0, H);
+      lg.addColorStop(0, '#0a1526');
+      lg.addColorStop(0.55, '#0d2033');
+      lg.addColorStop(1, '#060d16');
+      g.fillStyle = lg;
+      g.fillRect(0, 0, W, H);
+      var rg = g.createRadialGradient(W * 0.5, H * 0.40, 0, W * 0.5, H * 0.40, H * 0.85);
+      rg.addColorStop(0, 'rgba(34,211,238,.18)');
+      rg.addColorStop(1, 'rgba(34,211,238,0)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, W, H);
+    }
+
     g.save();
     g.translate(W, 0);
     g.scale(-1, 1);                      // مرآة
-    g.drawImage(v, dx, dy, dw, dh);
+    if (bgOn) {
+      if (!this.comp || this.comp.width !== vw || this.comp.height !== vh) {
+        this.comp = document.createElement('canvas');
+        this.comp.width = vw; this.comp.height = vh;
+        this.cctx = this.comp.getContext('2d');
+      }
+      var cg = this.cctx;
+      cg.globalCompositeOperation = 'source-over';
+      cg.clearRect(0, 0, vw, vh);
+      cg.drawImage(v, 0, 0, vw, vh);
+      cg.globalCompositeOperation = 'destination-in';
+      // نكبّر الماسك 1.5% عشان الحافة الناعمة ما تسحبش لون الخلفية الغامق (هالة)
+      var ex = vw * 0.015, ey = vh * 0.015;
+      cg.drawImage(this.bg.mask, -ex, -ey, vw + ex * 2, vh + ey * 2);
+      cg.globalCompositeOperation = 'source-over';
+      g.drawImage(this.comp, dx, dy, dw, dh);
+    } else {
+      g.drawImage(v, dx, dy, dw, dh);
+    }
     var st = this.state;
-    if (st.present) {
+    if (st.present && !bgOn) {
       g.globalAlpha = 0.55;
       g.imageSmoothingEnabled = true;
       g.drawImage(this.maskCanvas, dx, dy, dw, dh);
